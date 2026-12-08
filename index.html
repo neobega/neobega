@@ -115,6 +115,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .msg.warn{background:var(--warnBg);color:var(--warn)}
 .msg.bad{background:var(--badBg);color:var(--bad)}
 .msg.info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.beta{display:inline-flex;align-items:center;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#fdebd6;color:#a14d00;border:1px solid #f0a75a;margin-left:2px}
+.betanote{margin:-6px 0 14px;font-size:13px;color:#a14d00}
+.betatag{font-size:11px;font-weight:700;color:#a14d00;background:#fdebd6;border-radius:6px;padding:1px 5px;margin-left:4px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .chip.ok{background:var(--goodBg);color:var(--good)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--bg);color:var(--mut);border:1px solid var(--line)}
@@ -1202,7 +1205,7 @@ ${rows.length > 1 ? `<table><thead><tr><th>Linie</th><th class="n">Glucoză</th>
   /* ---------- Nutriție parenterală ---------- */
   MODS.push({
     id: 'np', t: 'Nutriție parenterală',
-    html: () => `<div class="mh"><h2>Nutriție parenterală</h2><span class="sub">Prescripție pe 24 de ore, cu verificare față de ESPGHAN 2018 (parenteral) și ESPGHAN 2023 (enteral, prematur &lt;1800 g)</span></div>
+    html: () => `<div class="mh"><h2>Nutriție parenterală</h2><span class="beta">Versiune beta</span><span class="sub">Prescripție pe 24 de ore, cu verificare față de ESPGHAN 2018 (parenteral) și ESPGHAN 2023 (enteral, prematur &lt;1800 g)</span></div><p class="betanote">Modul în testare: verificați fiecare rezultat cu protocolul secției înainte de utilizare.</p>
 <div class="calc"><div class="in">
 <div class="prep" style="margin-bottom:12px"><span id="n-rec" class="note"></span><div class="row"><button type="button" class="ghost sm" id="n-apply">Aplică necesarul recomandat</button></div></div>
 <div class="grp" style="margin-top:0"><h4>Lichide</h4><div class="grid">${F('n-fl', 'Lichide totale', 'ml/kg/zi', 140)}${F('n-ent', 'Aport enteral', 'ml/kg/zi', 0)}${F('n-oth', 'Alte perfuzii', 'ml/kg/zi', 0, { hint: 'medicamente, spălări' })}</div></div>
@@ -1422,7 +1425,7 @@ ${D.inc ? `<div class="inc"><b>Incompatibilități:</b> ${D.inc}<br><small class
   }
   MODS.push({
     id: 'medicamente', t: 'Medicamente',
-    html: () => `<div class="mh"><h2>Doze și diluții</h2><span class="sub">Intervalele se ajustează automat după PMA, vârsta postnatală și VG</span></div>
+    html: () => `<div class="mh"><h2>Doze și diluții</h2><span class="beta">Versiune beta</span><span class="sub">Intervalele se ajustează automat după PMA, vârsta postnatală și VG</span></div><p class="betanote">Modul în testare: verificați fiecare rezultat cu protocolul secției înainte de utilizare.</p>
 <div class="dl"><div class="dl-list"><label class="f" data-nokeep><span class="l">Caută</span><input id="d-q" data-nokeep placeholder="ex. vanco" autocomplete="off"></label><div id="d-items" style="display:contents"></div></div><div id="d-card"></div></div>`,
     calc(t) {
       if (!t) { drugList(); drugCard(); return; }
@@ -1463,7 +1466,7 @@ ${D.inc ? `<div class="inc"><b>Incompatibilități:</b> ${D.inc}<br><small class
   }
   MODS.push({
     id: 'perfuzii', t: 'Perfuzii continue',
-    html: () => `<div class="mh"><h2>Perfuzii continue</h2><span class="sub">Prepararea seringii, ritm și echivalențe</span></div>
+    html: () => `<div class="mh"><h2>Perfuzii continue</h2><span class="beta">Versiune beta</span><span class="sub">Prepararea seringii, ritm și echivalențe</span></div><p class="betanote">Modul în testare: verificați fiecare rezultat cu protocolul secției înainte de utilizare.</p>
 <div class="smean" id="i-ind" style="margin-bottom:14px"></div>
 <div class="calc"><div class="in"><h3>Preparare</h3><div id="i-nf" style="margin-bottom:10px"></div><div class="grid g2">
 ${SEL('i-drug', 'Medicament', INF.map(x => [x.id, x.n]), 'dopa')}
@@ -1796,7 +1799,7 @@ ${F('p-pna', 'Vârsta postnatală', 'zile', 5, { hint: '0 = ziua nașterii' })}$
 <div class="f"><span class="l">&nbsp;</span><button type="button" class="ghost" id="p-new">Pacient nou</button></div>
 </div></details><div id="p-warn"></div></div>`;
   { const ORD = ['urgenta', 'proceduri', 'medicamente', 'scoruri']; MODS.sort((a, b) => { const i = ORD.indexOf(a.id), j = ORD.indexOf(b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }); }
-  $('#nav').innerHTML = `<button type="button" class="pchip" id="pchip">Pacient</button>${MODS.map(m => `<a href="#${m.id}">${m.t}</a>`).join('')}`;
+  $('#nav').innerHTML = `<button type="button" class="pchip" id="pchip">Pacient</button>${MODS.map(m => `<a href="#${m.id}">${m.t}${['np', 'medicamente', 'perfuzii'].includes(m.id) ? ' <small class="betatag">beta</small>' : ''}</a>`).join('')}`;
   $('#main').innerHTML = MODS.map(m => `<section class="mod" id="m-${m.id}" aria-label="${m.t}">${m.html()}</section>`).join('');
   if (innerWidth > 760 || !has(VALS, 'p-w')) $('#ptd').open = true;
 
