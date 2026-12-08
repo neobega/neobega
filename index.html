@@ -1623,6 +1623,8 @@ ${F('r-c1', 'pCO₂ actual', '', 60)}${F('r-c2', 'pCO₂ țintă', '', 50)}</div
     downes: { m: 'Cuantifică detresa respiratorie (0–10) prin frecvența respiratorie, retracții, cianoză, intrarea aerului și geamăt. Un scor mai mare înseamnă detresă mai severă; e util pentru urmărirea în timp.', c: RESP_G },
     thompson: { m: 'Gradează severitatea encefalopatiei hipoxic-ischemice (0–22). Se repetă zilnic în primele 7 zile; un scor maxim ≥15 se asociază cu prognostic neurologic nefavorabil.',
       c: { ok: ['Examen neurologic repetat în primele 6 ore.'], warn: ['Examen neurologic repetat; encefalopatia poate evolua în primele ore.', 'Verificați criteriile de hipotermie terapeutică (VG ≥36 săpt, ≤6 h).', 'Glicemie, electroliți, monitorizarea convulsiilor.'], bad: ['Hipotermie terapeutică dacă sunt îndeplinite criteriile, inițiată în primele 6 ore.', 'aEEG / EEG, tratamentul convulsiilor, glicemie, calcemie, coagulare, funcție renală și hepatică.', 'RMN cerebral în prima–a doua săptămână; urmărirea neurodezvoltării.'] } },
+    sarnat: { m: 'Clasifică encefalopatia hipoxic-ischemică (ușoară, moderată, severă) prin examen neurologic în 6 categorii. Este examenul folosit în studiile NICHD pentru a decide hipotermia terapeutică; se repetă, pentru că tabloul poate evolua în primele ore.',
+      c: { ok: ['Examen neurologic repetat în primele 6 ore; encefalopatia poate evolua.'], warn: ['Encefalopatia ușoară nu este indicație standard de hipotermie; reexaminați la 1–2 ore până la 6 ore de viață.', 'Glicemie, gaze sanguine, monitorizarea convulsiilor (aEEG dacă e disponibil).'], bad: ['Hipotermie terapeutică dacă VG ≥36 săpt, vârsta ≤6 h și criteriul A (vezi „Criterii hipotermie”).', 'Dacă unitatea nu are răcire activă: oprirea încălzirii cu monitorizarea continuă a temperaturii rectale și transfer într-un centru cu hipotermie.', 'Tratamentul convulsiilor, monitorizare glicemie, electroliți, funcție renală și hepatică, coagulare.'] } },
     nips: { m: 'Evaluează durerea la nou-născut (0–7), mai ales durerea procedurală. La pacientul intubat itemul „plâns” nu se poate evalua.',
       c: { ok: ['Măsuri de confort înaintea procedurilor: înfășare, supt nenutritiv, contact piele-pe-piele.'], warn: ['Măsuri non-farmacologice: sucroză orală, supt nenutritiv, înfășare, contact piele-pe-piele.', 'Reevaluare după intervenție.'], bad: ['Analgezie farmacologică conform protocolului secției (paracetamol, opioid).', 'Măsuri non-farmacologice asociate; reevaluare la 30–60 de minute.', 'Căutați cauza: proceduri, poziție, postoperator, fracturi, enterocolită.'] } },
     nsofa: { m: 'Măsoară disfuncția de organ (respiratorie, cardiovasculară, hematologică) la nou-născutul cu suspiciune de sepsis. Un scor mai mare sau în creștere se asociază cu mortalitate mai mare; tendința în timp contează mai mult decât o singură valoare.',
@@ -1637,7 +1639,36 @@ ${F('r-c1', 'pCO₂ actual', '', 60)}${F('r-c2', 'pCO₂ țintă', '', 50)}</div
       l: ['Stadiul I (suspiciune): oprirea alimentației, sondă gastrică în aspirație, hemocultură, antibiotice, radiografii abdominale seriate.', 'Stadiul II (confirmată): post și antibiotice 7–14 zile, radiografii la 6–12 ore, consult chirurgical, monitorizarea trombocitelor și a acidozei.', 'Stadiul III (avansată): consult chirurgical urgent; perforația impune laparotomie sau drenaj peritoneal.'] }
   };
   const guide = (k, sev) => { const G = GUIDE[k]; if (!G) return ''; const L = G.l || (sev ? G.c[sev] : null); return `${L ? `<h4>Ce poți avea în vedere</h4><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="note">Completați scorul pentru recomandări.</p>'}`; };
-  const SUBS = [['apgar', 'Apgar'], ['silverman', 'Silverman'], ['downes', 'Downes'], ['nsofa', 'nSOFA'], ['snappe', 'SNAPPE-II'], ['thompson', 'Thompson'], ['th', 'Criterii hipotermie'], ['nips', 'Durere (NIPS)'], ['bpd', 'DBP'], ['nec', 'ECN (Bell)']];
+  // Sarnat modificat (NICHD; Shankaran 2005): [categorie, semn, [[nivel, text]...]]; nivel 0 normal, 1 ușor, 2 moderat, 3 sever
+  const SARC = ['Starea de conștiență', 'Activitate spontană', 'Postură', 'Tonus', 'Reflexe primitive', 'Sistem nervos autonom'];
+  const SAR = [
+    [0, 'Starea de conștiență', [[0, 'Normală'], [1, 'Hiperalert, iritabil'], [2, 'Letargic'], [3, 'Stupor sau comă']]],
+    [1, 'Activitate spontană', [[0, 'Normală'], [2, 'Diminuată'], [3, 'Absentă']]],
+    [2, 'Postură', [[0, 'Normală'], [1, 'Flexie distală ușoară'], [2, 'Flexie distală marcată, extensie completă'], [3, 'Decerebrare']]],
+    [3, 'Tonus', [[0, 'Normal'], [2, 'Hipotonie (focală sau generalizată)'], [3, 'Flasc']]],
+    [4, 'Supt', [[0, 'Normal'], [1, 'Slab'], [2, 'Slab sau mușcă'], [3, 'Absent']]],
+    [4, 'Reflexul Moro', [[0, 'Normal'], [1, 'Puternic, prag scăzut'], [2, 'Incomplet'], [3, 'Absent']]],
+    [5, 'Pupile', [[0, 'Normale'], [1, 'Midriază'], [2, 'Mioză'], [3, 'Deviate, dilatate sau nereactive la lumină']]],
+    [5, 'Frecvența cardiacă', [[0, 'Normală'], [1, 'Tahicardie'], [2, 'Bradicardie'], [3, 'Variabilă']]],
+    [5, 'Respirație', [[0, 'Normală'], [2, 'Respirație periodică'], [3, 'Apnee']]]
+  ];
+  const SLV = ['Normal', 'Ușor', 'Moderat', 'Sever'];
+  function sarnatEval() {
+    const cat = Array(6).fill(null); let n = 0;
+    SAR.forEach(([c], i) => { const r = $(`input[name="s-sa-${i}"]:checked`); if (r) { n++; cat[c] = Math.max(cat[c] ?? 0, +r.value); } });
+    const nMod = cat.filter(x => x === 2).length, nSev = cat.filter(x => x === 3).length, nMild = cat.filter(x => x === 1).length, sz = gc('s-sa-sz');
+    let grade;
+    if (nMod + nSev >= 3) grade = nSev > nMod ? 3 : nMod > nSev ? 2 : Math.max(2, cat[0] ?? 2);
+    else if (sz) grade = 2;
+    else grade = nMod + nSev + nMild > 0 ? 1 : 0;
+    return { cat, n, nMod, nSev, nMild, sz, grade };
+  }
+  const sarPanel = () => `<div class="calc sc" data-sc="sarnat"><div class="in"><h3>Scorul Sarnat modificat (NICHD): encefalopatia hipoxic-ischemică</h3>
+${SAR.map(([c, lab, opts], i) => `<div class="item"><span class="il">${lab}${SAR.findIndex(x => x[0] === c) === i && SAR.filter(x => x[0] === c).length > 1 ? ` <small class="note">(${SARC[c]})</small>` : ''}</span><div class="seg">${opts.map(([lv, o]) => `<label><input type="radio" name="s-sa-${i}" value="${lv}"${String(V(`s-sa-${i}`, '')) === String(lv) ? ' checked' : ''}><span>${lv ? SLV[lv] + " · " : ""}${o}</span></label>`).join('')}</div></div>`).join('')}
+<div class="item"><span class="il">Convulsii</span><div>${CHK('s-sa-sz', 'Convulsii clinice sau electrice', false)}</div></div>
+<p class="note">Fiecare din cele 6 categorii ia nivelul cel mai sever din semnele ei (reflexe primitive: supt și Moro; sistem autonom: pupile, frecvență cardiacă, respirație). Encefalopatie moderată sau severă = cel puțin 3 categorii cu semne moderate sau severe, sau convulsii. Gradul este dat de nivelul cu cele mai multe categorii; la egalitate decide starea de conștiență. Shankaran și colab., NEJM 2005.</p>
+<button type="button" class="ghost sm" data-reset="sarnat" style="margin-top:12px">Resetează scorul</button></div><div class="out scorebox" id="s-o-sarnat"></div><div class="guide" id="s-g-sarnat"></div></div>`;
+  const SUBS = [['apgar', 'Apgar'], ['silverman', 'Silverman'], ['downes', 'Downes'], ['nsofa', 'nSOFA'], ['snappe', 'SNAPPE-II'], ['thompson', 'Thompson'], ['sarnat', 'Sarnat'], ['th', 'Criterii hipotermie'], ['nips', 'Durere (NIPS)'], ['bpd', 'DBP'], ['nec', 'ECN (Bell)']];
   let curSub = LS.get('score', 'apgar'); if (!SUBS.some(s => s[0] === curSub)) curSub = 'apgar';
   const optPanel = k => { const S = SC[k]; return `<div class="calc sc" data-sc="${k}"><div class="in"><h3>${S.t}</h3>${S.items.map((it, ii) => `<div class="item"><span class="il">${it[0]}</span><div class="seg">${it[1].map((o, oi) => `<label><input type="radio" name="s-${k}-${ii}" value="${oi}"${String(V(`s-${k}-${ii}`, '')) === String(oi) ? ' checked' : ''}><span>${oi} · ${o}</span></label>`).join('')}</div></div>`).join('')}<button type="button" class="ghost sm" data-reset="${k}" style="margin-top:12px">Resetează scorul</button></div><div class="out scorebox" id="s-o-${k}"></div><div class="guide" id="s-g-${k}"></div></div>`; };
   const NEC = [['IA', 'Suspiciune', 'Instabilitate termică, apnee, bradicardie, letargie', 'Reziduu gastric crescut, distensie ușoară, vărsături, sânge ocult în scaun', 'Normal sau dilatare intestinală, ileus ușor'], ['IB', 'Suspiciune', 'Ca IA', 'Sânge proaspăt în scaun', 'Ca IA'], ['IIA', 'ECN confirmată, formă ușoară', 'Ca IA', 'Plus zgomote intestinale absente, ± sensibilitate abdominală', 'Dilatare, ileus, pneumatoză intestinală'], ['IIB', 'ECN confirmată, formă moderată', 'Plus acidoză metabolică ușoară, trombocitopenie ușoară', 'Plus sensibilitate certă, ± celulita peretelui abdominal sau masă în fosa iliacă dreaptă', 'Ca IIA, plus gaz în vena portă, ± ascită'], ['IIIA', 'Avansată, intestin intact', 'Plus hipotensiune, bradicardie, apnee severă, acidoză mixtă, CID, neutropenie', 'Plus peritonită generalizată, sensibilitate marcată, distensie', 'Ca IIB, plus ascită certă'], ['IIIB', 'Avansată, perforație', 'Ca IIIA', 'Ca IIIA', 'Ca IIB, plus pneumoperitoneu']];
@@ -1646,6 +1677,7 @@ ${F('r-c1', 'pCO₂ actual', '', 60)}${F('r-c2', 'pCO₂ țintă', '', 50)}</div
     html: () => `<div class="mh"><h2>Scoruri și criterii de diagnostic</h2></div>
 <div class="subnav" role="group" aria-label="Scoruri">${SUBS.map(([k, t]) => `<button type="button" data-sub="${k}" aria-pressed="${k === curSub}">${t}</button>`).join('')}</div>
 ${['apgar', 'silverman', 'downes', 'thompson', 'nips'].map(optPanel).join('')}
+${sarPanel()}
 <div class="calc sc" data-sc="nsofa"><div class="in"><h3>nSOFA: insuficiența de organ în sepsis</h3><div class="grid">
 ${F('s-ns-spo2', 'SpO₂', '%', 92)}${F('s-ns-fio2', 'FiO₂', '%', 40)}${SEL('s-ns-ino', 'Inotrope / vasopresoare', [['0', 'Niciunul'], ['1', 'Unul'], ['2', 'Două sau mai multe']], '0')}${F('s-ns-plt', 'Trombocite', '×10³/µL', 180)}
 </div>${CHK('s-ns-int', 'Intubat, pe ventilație mecanică', true)}${CHK('s-ns-st', 'Corticosteroizi sistemici pentru hipotensiune', false)}
@@ -1676,6 +1708,10 @@ ${SEL('s-bpd', 'Suport respirator la 36 de săptămâni PMA', [['0', 'Fără sup
         put(`s-g-${k}`, guide(k, n === S.items.length ? (k === 'thompson' && sum === 0 ? 'ok' : it[0]) : null));
       }
       for (const k of ['nsofa', 'snappe', 'th', 'bpd', 'nec']) put(`s-g-${k}`, guide(k));
+      { const r = sarnatEval(), G = ['Fără encefalopatie', 'Encefalopatie ușoară', 'Encefalopatie moderată', 'Encefalopatie severă'], sev = ['ok', 'warn', 'bad', 'bad'][r.grade];
+        put('s-o-sarnat', `<div class="big">${['Normal', 'Ușoară', 'Moderată', 'Severă'][r.grade]}</div><p class="note">${r.n} din ${SAR.length} semne completate</p>${r.n ? msg(sev, G[r.grade] + (r.grade >= 2 ? (r.nMod + r.nSev >= 3 ? ` (${r.nMod + r.nSev} categorii moderate/severe)` : ' (convulsii)') : '')) : msg('info', 'Completați examenul neurologic.')}
+<table><tbody>${SARC.map((c, i) => `<tr><td>${c}</td><td class="n">${r.cat[i] === null ? '—' : SLV[r.cat[i]]}</td></tr>`).join('')}</tbody></table>${r.n && r.n < SAR.length ? '<p class="note">Rezultat parțial: unele semne nu sunt completate.</p>' : ''}`);
+        put('s-g-sarnat', guide('sarnat', r.n ? sev : null)); }
       for (const k of Object.keys(GUIDE)) { const pn = document.querySelector(`.sc[data-sc="${k}"]`); if (pn && !pn.querySelector('.smean')) pn.insertAdjacentHTML('afterbegin', `<div class="smean"><b>Ce înseamnă:</b> ${GUIDE[k].m}</div>`); }
       // nSOFA
       const ns = NC.nsofa({ intub: gc('s-ns-int'), spo2: g('s-ns-spo2'), fio2: g('s-ns-fio2'), ino: +gs('s-ns-ino'), ster: gc('s-ns-st'), plt: g('s-ns-plt') });
