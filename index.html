@@ -172,6 +172,11 @@ tr.tot td{font-weight:600;border-bottom:0}
 .subnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .subnav button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px}
 .subnav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drgl h4{margin:18px 0 4px}.drgl h4:first-child{margin-top:0}
+.drg{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.drgc{flex:none;min-width:84px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--tint);font:600 15px/1 inherit;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+.drgc.cp{background:var(--goodBg);color:var(--good);border-color:var(--good)}
+.drgn{display:block;margin-top:2px}
 .item{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
 .item:first-child{border-top:0}
 .item .il{font-weight:600}
@@ -1919,6 +1924,73 @@ ${SEL('s-bpd', 'Suport respirator la 36 de săptămâni PMA', [['0', 'Fără sup
     }
   });
 
+  /* ---------- Coduri DRG ---------- */
+  // [cod, denumire, grup, uzual (1/0), notă de verificat (opțional)] — lista secției
+  const DRG_G = [['nas', 'Naștere și context matern'], ['prem', 'Prematuritate, greutate, creștere'], ['trauma', 'Traumatism la naștere'], ['resp', 'Respirator și cardiac'], ['neuro', 'Neurologic'], ['hem', 'Icter, anemie, hemoragii'], ['met', 'Metabolic și electrolitic'], ['piele', 'Piele, edeme, alte afecțiuni'], ['malf', 'Malformații și anomalii'], ['z', 'Profilaxie, vaccinare, screening']];
+  const DRG = [
+    ['Z38.0', 'Copil unic, născut în spital', 'nas', 1], ['Z38.3', 'Gemeni, născuți în spital', 'nas', 1],
+    ['P00.0', 'Nou-născut afectat de HTA maternă', 'nas', 0], ['P00.2', 'Nou-născut afectat de boli infecțioase sau parazitare ale mamei (infecție materno-fetală)', 'nas', 1],
+    ['P01.1', 'Nou-născut afectat de ruptura prematură a membranelor (MR)', 'nas', 1], ['P01.5', 'Nou-născut afectat de sarcină multiplă', 'nas', 0],
+    ['P02.0', 'Nou-născut afectat de placenta praevia', 'nas', 0], ['P02.2', 'Nou-născut afectat de anomalii ale placentei (placenta accreta)', 'nas', 0],
+    ['P02.5', 'Circulară de cordon / angajare de cordon', 'nas', 1], ['P03.0', 'Nou-născut afectat de prezentația pelvină', 'nas', 0],
+    ['P39.2', 'Infecție intra-amniotică a fătului (infecție materno-fetală fără cultură cunoscută)', 'nas', 1],
+    ['P07.01', 'Greutate la naștere ≤499 g', 'prem', 0], ['P07.02', 'Greutate la naștere 500–749 g', 'prem', 0], ['P07.03', 'Greutate la naștere 750–999 g', 'prem', 0],
+    ['P07.11', 'Greutate la naștere 1000–1249 g', 'prem', 0], ['P07.12', 'Greutate la naștere 1250–1499 g', 'prem', 0, 'În listă apare și ca „prematuritate”; P07.12 este o categorie de greutate, nu de vârstă gestațională.'],
+    ['P07.13', 'Greutate la naștere 1500–2499 g (copil mic pentru VG)', 'prem', 1],
+    ['P07.21', 'Imaturitate extremă, VG <24 săptămâni', 'prem', 0], ['P07.22', 'Imaturitate extremă, VG 24–27 săptămâni', 'prem', 0],
+    ['P07.31', 'Prematuritate, VG 28–31 săptămâni', 'prem', 1], ['P07.32', 'Prematuritate, VG 32–36 săptămâni', 'prem', 1],
+    ['P05.0', 'Greutate mică pentru VG (RCIU)', 'prem', 1], ['P05.1', 'Mic pentru VG (RCIU)', 'prem', 0], ['P08.1', 'Copil mare pentru VG', 'prem', 1],
+    ['P11.3', 'Leziunea nervului facial la naștere', 'trauma', 0], ['P12.0', 'Cefalhematom', 'trauma', 1], ['P12.8', 'Bosă serosangvină / suturi încălecate', 'trauma', 1],
+    ['P13.4', 'Fractura claviculei la naștere', 'trauma', 0], ['P14.2', 'Paralizia nervului frenic la naștere', 'trauma', 0], ['P14.3', 'Paralizia plexului brahial la naștere', 'trauma', 0],
+    ['P20.1', 'Hipoxie intrauterină constatată prima dată în travaliu și la naștere', 'resp', 1], ['P21.0', 'Asfixie severă la naștere', 'resp', 0], ['P21.1', 'Asfixie ușoară sau moderată la naștere', 'resp', 0],
+    ['P22.0', 'Sindrom de detresă respiratorie (insuficiență respiratorie)', 'resp', 1], ['P22.1', 'Tahipnee tranzitorie', 'resp', 1], ['P22.8', 'Tulburări respiratorii (alte detrese respiratorii)', 'resp', 1],
+    ['P24.0', 'Aspirație de meconiu', 'resp', 0], ['P25.1', 'Pneumotorax', 'resp', 0], ['P28.40', 'Apneea nou-născutului', 'resp', 0], ['P28.41', 'Apneea prematurului', 'resp', 0],
+    ['P28.5', 'Insuficiență respiratorie a nou-născutului (asociată cu P22.8)', 'resp', 1], ['P29.82', 'Suflu cardiac', 'resp', 0, 'În notițe denumirea era neclară; verificați codul în nomenclator.'],
+    ['Q21.1', 'Foramen ovale patent / defect septal atrial', 'resp', 0],
+    ['P90', 'Convulsii', 'neuro', 0], ['P91.0', 'Ischemie cerebrală / encefalopatie hipoxic-ischemică (EHIP)', 'neuro', 0, 'În ICD-10 OMS EHIP are cod separat (P91.6); verificați dacă nomenclatorul DRG folosit îl are.'],
+    ['P91.2', 'Leucomalacie cerebrală neonatală', 'neuro', 0], ['P94.8', 'Tulburări de tonus', 'neuro', 0], ['P94.9', 'Tulburare de tonus, nespecificată („colonii”?)', 'neuro', 0, 'În listă scrie „Colonii”; probabil „clonii”. Verificați.'],
+    ['P52.0', 'Hemoragie intraventriculară grad I', 'hem', 0, 'Într-o parte a listei apare P50.0 pentru gradul I; P50 înseamnă pierdere de sânge fetal, așa că am folosit P52.0.'], ['P52.1', 'Hemoragie intraventriculară grad II', 'hem', 0], ['P52.2', 'Hemoragie intraventriculară grad III', 'hem', 0],
+    ['P53', 'Boala hemoragică a nou-născutului', 'hem', 0], ['P54.5', 'Micropeteșii / echimoze (hemoragie cutanată neonatală)', 'hem', 1],
+    ['P55.0', 'Izoimunizare Rh', 'hem', 0], ['P55.1', 'Izoimunizare ABO', 'hem', 0], ['P59.0', 'Icterul prematurului', 'hem', 1], ['P59.9', 'Icter neonatal', 'hem', 1],
+    ['P61.2', 'Anemia prematurului', 'hem', 1], ['P61.4', 'Anemie neonatală (alte anemii congenitale)', 'hem', 0],
+    ['P70.0', 'Nou-născut din mamă cu diabet gestațional', 'met', 0], ['P70.1', 'Nou-născut din mamă diabetică', 'met', 0], ['P70.4', 'Hipoglicemie neonatală', 'met', 1],
+    ['P71.1', 'Hipocalcemie neonatală', 'met', 0], ['P71.2', 'Hipomagneziemie neonatală', 'met', 0], ['P72.1', 'Hipertiroidism neonatal tranzitoriu', 'met', 0],
+    ['P74.21', 'Hipernatremie neonatală', 'met', 0], ['P74.22', 'Hiponatremie neonatală', 'met', 0], ['P74.31', 'Hiperkaliemie neonatală', 'met', 0], ['P74.32', 'Hipokaliemie neonatală', 'met', 0],
+    ['P74.4', 'Tulburări hidroelectrolitice', 'met', 1], ['P74.9', 'Tulburare metabolică', 'met', 0], ['P92.8', 'Tulburări de alimentație', 'met', 1],
+    ['P83.3', 'Edeme', 'piele', 1], ['P83.4', 'Criza genitală (tumefacția sânilor la nou-născut)', 'piele', 0, 'În listă scrie „criza perinatală”; P83.4 este tumefacția mamară a nou-născutului.'],
+    ['P83.5', 'Hidrocel congenital', 'piele', 0], ['P83.8', 'Eritem (eritem alergic)', 'piele', 1, 'Eritemul toxic al nou-născutului are codul P83.1; P83.8 = alte afecțiuni ale tegumentului.'],
+    ['L81.4', 'Pata mongoloidă', 'piele', 0, 'În ICD-10 pata mongoloidă este de obicei Q82.5; verificați în nomenclator.'],
+    ['D18.00', 'Hemangiom (plan)', 'piele', 0], ['P96.3', 'Suturi dehiscente / craniotabes (închidere întârziată)', 'piele', 0],
+    ['P96.89', 'Alte afecțiuni din perioada perinatală (deformări craniene)', 'piele', 0],
+    ['Q84.89', 'Pedicul preauricular', 'malf', 0, 'Pediculul (apendicele) preauricular are de obicei codul Q17.0; verificați în nomenclator.'],
+    ['Q27.0', 'Arteră ombilicală unică', 'malf', 0], ['Q38.1', 'Anchiloglosie (fren lingual scurt)', 'malf', 0], ['K07.6', 'Micrognație', 'malf', 0, 'K07.6 = afecțiuni ale articulației temporo-mandibulare; micrognația este de obicei K07.0.'],
+    ['Q54.9', 'Hipospadias', 'malf', 0], ['Q66.0', 'Picior strâmb equinovarus', 'malf', 0], ['Q66.6', 'Talus valg', 'malf', 0], ['Q66.8', 'Picior strâmb congenital (PSC), alte forme', 'malf', 0],
+    ['Q66.9', 'Metatarsus / deformare congenitală a piciorului', 'malf', 0], ['Q69.0', 'Polidactilie la mână', 'malf', 0], ['Q69.2', 'Polidactilie la picior', 'malf', 0],
+    ['Q70.0', 'Sindactilie (degete lipite)', 'malf', 0], ['Q70.9', 'Sindactilie, nespecificată', 'malf', 0],
+    ['Z29.2', 'Antibioterapie profilactică', 'z', 1], ['Z29.8', 'Măsuri profilactice / antibioterapie', 'z', 1], ['Z24.6', 'Vaccinare antihepatită B (Euvax)', 'z', 1], ['Z23.2', 'Vaccinare BCG', 'z', 1],
+    ['Z28.8', 'Refuzul vaccinării', 'z', 1], ['Z13.86', 'Screening metabolic', 'z', 1], ['Z13.5', 'Screening auditiv', 'z', 1]
+  ];
+  let drgTab = LS.get('drgtab', 'uz');
+  const drgNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const drgRow = r => `<div class="drg"><button type="button" class="drgc" data-copy="${r[0]}" title="Copiază codul">${r[0]}</button><span>${esc(r[1])}${r[4] ? ` <span class="chip warn" title="${esc(r[4])}">de verificat</span><small class="note drgn">${esc(r[4])}</small>` : ''}</span></div>`;
+  MODS.push({
+    id: 'drg', t: 'Coduri DRG',
+    html: () => `<div class="mh"><h2>Coduri DRG: neonatologie</h2><span class="sub">Apăsați pe cod pentru a-l copia</span></div>
+<div class="subnav" role="group" aria-label="Coduri"><button type="button" data-drgtab="uz" aria-pressed="${drgTab === 'uz'}">Uzuale</button><button type="button" data-drgtab="all" aria-pressed="${drgTab === 'all'}">Toate codurile</button></div>
+<label class="f" style="max-width:420px;margin-bottom:12px" data-nokeep><span class="l">Caută după cod sau diagnostic</span><span class="ib"><input id="drg-q" type="search" autocomplete="off" spellcheck="false" placeholder="ex: icter, P07, hipoglicemie" data-nokeep></span></label>
+<div id="drg-list"></div><p class="note" id="drg-msg" style="margin-top:12px">Lista secției. Codurile marcate „de verificat” au o neconcordanță în notițe; confirmați-le în nomenclatorul DRG înainte de raportare.</p>`,
+    calc() {
+      const q = drgNorm(gs('drg-q') || '').trim();
+      $$('[data-drgtab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.drgtab === drgTab));
+      const hit = r => !q || drgNorm(r[0] + ' ' + r[1] + ' ' + (r[4] || '')).includes(q);
+      let h;
+      if (q) { const L = DRG.filter(hit); h = L.length ? `<div class="drgl">${L.map(drgRow).join('')}</div>` : msg('info', 'Niciun cod găsit.'); }
+      else if (drgTab === 'uz') h = `<div class="drgl">${DRG_G.map(([k, t]) => { const L = DRG.filter(r => r[2] === k && r[3]); return L.length ? `<h4>${t}</h4>${L.map(drgRow).join('')}` : ''; }).join('')}</div>`;
+      else h = `<div class="drgl">${DRG_G.map(([k, t]) => `<h4>${t}</h4>${DRG.filter(r => r[2] === k).map(drgRow).join('')}`).join('')}</div>`;
+      put('drg-list', h);
+    }
+  });
+
   /* ---------- Despre ---------- */
   MODS.push({
     id: 'despre', t: 'Despre',
@@ -2019,6 +2091,13 @@ ${F('p-pna', 'Vârsta postnatală', 'zile', 5, { hint: '0 = ziua nașterii' })}$
     }
     if (t.id === 'b-clr') { if (!BPTS.length) return; ask('Ștergeți toate valorile de bilirubină?', 'Șterge', () => { BPTS = []; LS.set('bili', BPTS); MODS.find(m => m.id === 'bilirubina').calc(); }); return; }
     if (t.dataset.bdel !== undefined) { BPTS = BPTS.filter(p => p.h !== +t.dataset.bdel); LS.set('bili', BPTS); MODS.find(m => m.id === 'bilirubina').calc(); return; }
+    if (t.dataset.drgtab) { drgTab = t.dataset.drgtab; LS.set('drgtab', drgTab); MODS.find(m => m.id === 'drg').calc(); return; }
+    if (t.dataset.copy) {
+      const c = t.dataset.copy, done = () => { t.classList.add('cp'); t.textContent = 'Copiat'; setTimeout(() => { t.classList.remove('cp'); t.textContent = c; }, 1200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(done, () => { prompt('Cod:', c); });
+      else { const ta = document.createElement('textarea'); ta.value = c; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) { prompt('Cod:', c); } ta.remove(); }
+      return;
+    }
     if (t.id === 'n-apply') { VALS['n-man'] = {}; saveVals(); MODS.find(m => m.id === 'np').calc(); return; }
     if (t.id === 'x-install') { installer && installer.install.request(); return; }
     if (t.id === 'd-reset') { delete OV[curDrug]; LS.set('drugov', OV); drugList(); drugCard(); return; }
